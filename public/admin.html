@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Teacher Dashboard — MCQ Exam Portal</title><link rel="stylesheet" href="/styles.css"></head>
+<html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="icon" href="/favicon.svg"><title>Teacher Dashboard — MCQ Exam Portal</title><link rel="stylesheet" href="/styles.css"></head>
 <body>
 <header class="topbar"><a class="brand" href="/"><span class="brand-icon">Q</span> MCQ Exam Portal</a><nav class="navlinks"><a href="/">Student Portal</a><a href="/admin.html" class="active">Teacher Dashboard</a><button id="logout" class="btn ghost small hidden">Logout</button></nav></header>
 <main class="container">
@@ -35,4 +35,5 @@
 <p class="hint" style="margin-top:10px">শুধু public folder link নয় — student-কে প্রশ্ন দেখাতে অবশ্যই individual file-এর share link দিতে হবে।</p></section>
 <section class="card"><div class="section-title" style="margin-top:0"><h2>Created Exams</h2><button class="btn secondary small" id="refreshExams" type="button">Refresh</button></div><div id="adminExams" class="muted small">Loading…</div></section></div></div>
 <section class="card" style="margin-top:20px"><div class="section-title" style="margin-top:0"><div><h2>Student Results</h2><div class="muted tiny">MongoDB-তে শুধু Student Name, Exam Name এবং Mark সংরক্ষিত।</div></div><button class="btn secondary small" id="refreshResults" type="button">Refresh</button></div><div class="table-wrap"><table><thead><tr><th>#</th><th>Student Name</th><th>Exam Name</th><th>Mark</th></tr></thead><tbody id="resultsBody"><tr><td colspan="4" class="muted">Loading…</td></tr></tbody></table></div></section>
-</section></main><script src="/admin.js" defer></script></body></html>
+<section class="card" style="margin-top:20px"><div class="section-title" style="margin-top:0"><div><h2>Physics Platform</h2><div class="muted tiny">Question Bank-এর Student account, নম্বর ও Backup</div></div><div class="row" id="platformActions"></div></div><div id="platform" class="muted small">Loading…</div></section>
+</section></main><script src="/js/admin-platform.js" defer></script><script src="/admin.js" defer></script></body></html>

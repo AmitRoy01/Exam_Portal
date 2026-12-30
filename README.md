@@ -4,6 +4,53 @@ An MCQ examination web app for online tutoring. Teachers upload PDF/JPG/PNG/WEBP
 
 **No Google OAuth, Google API key, or Google Cloud project is required.** This edition does not upload files to Google Drive on your behalf.
 
+## HSC Physics Question Bank & Examination System
+
+The home page (`/`) is a full HSC Physics (1st + 2nd Paper) practice platform. The Google Drive exams described below keep working as before.
+
+| Page | What it does |
+| --- | --- |
+| `/study.html` | **পড়ো** – every question with answer, solution and source tags; filters, search, bookmark, favourite, recently viewed, unsolved and wrong-answer lists |
+| `/tests.html` | Chapterwise model tests: Board (25 MCQ), Medical (50), Varsity (separate per university, DU first), Engineering |
+| `/custom.html` | **Test Yourself** – own mix of standards, chapters, count, time, difficulty, original/generated, negative marking |
+| `/take.html` | Exam page: timer, palette, mark for review, autosave, survives refresh, automatic submit |
+| `/me.html` | A student's marks, chapter progress and weak chapters |
+| `/report.html` | Collection report: what was found, verified, faulty or missing for every exam; Excel and CSV download |
+
+**Questions are built in, not in MongoDB.** They are JSON files in `data/questions/` (one per chapter); figures are in `public/img/q/`. MongoDB stores only accounts (`users`), attempts with marks (`practice_attempts`) and study progress (`question_progress`).
+
+### What the labels mean
+
+- **Verified** – compared with a photo, scan or official PDF of the original question paper.
+- **Unverified** – found in one source (a question bank site or a coaching reprint), not yet compared with the original paper.
+- **Generated** – written for this app. Never shown as an exam question.
+- **উত্তর যাচাই করা** – the answer was worked out independently of the source's key. Exams use only such questions. Where the printed key was wrong, the question carries a note.
+- `data/rejected.json` holds original questions left out because of a misprint, no correct option, or a lost figure, each with its reason.
+
+### Adding or correcting a question
+
+Edit the chapter's JSON file, then run `npm test` (it validates every question and image) and restart. Required fields: `id`, `text`, `options` (4 or 5), `answer` (`A`–`E`), `explanation`, `chapter`, `difficulty`, `type`, `origin`, `status`, `sources`. Text may contain LaTeX between `$…$`. A `verified` question needs a source with `scan` (link to the original paper); a `generated` one must have `sources: []`. The coverage list shown in the report is `data/collection.json`.
+
+### Accounts and security
+
+- Students register with a name, username and password (scrypt hash). Marks belong to the account; another student cannot open them.
+- The teacher signs in at `/admin.html` with `ADMIN_PASSWORD`; the **Physics Platform** section there lists accounts and results, changes roles, blocks accounts, sets a new password and downloads a backup (without password hashes).
+- During an exam the server sends only the question text and options. The clock, marking and the one-time submit are enforced on the server.
+
+### Sources and permission
+
+Question texts come from sattacademy.com, admissionwar.com, educationbd.org, ofuran.com, lekhaporabd.net and IUT's own admission site; every question links to its source. Solutions were written for this app. The terms of the main source allow **personal, non-commercial use with attribution**. Get permission from the source sites before any commercial use, and keep this repository **private** because the JSON files contain all answers.
+
+### Tests that need a database
+
+`npm test` skips the API tests unless `TEST_MONGODB_URI` is set. **That database is erased at the start of the run**, so never use the real one:
+
+```bash
+TEST_MONGODB_URI=mongodb://127.0.0.1:27017/physics_test npm test
+```
+
+---
+
 ## 1. Features
 
 **Teacher:**
@@ -250,4 +297,9 @@ public/styles.css         Responsive styles
 .env.example              Config variables, no Google credentials
 package.json              Node.js scripts/dependencies
 tests/logic.test.js       Unit tests
+lib/                      Question bank, exam engine, scoring, accounts, report (physics platform)
+data/                     Built-in questions, syllabus, institutions, coverage, rejected questions
+public/js/, platform.css  Pages of the physics platform; public/vendor/katex renders formulas
+scripts/check.js          Syntax check of all JavaScript files
+tests/physics-*.test.js   Question bank and API tests
 ```

@@ -21,7 +21,7 @@ async function refreshStatus() {
   const status = await api('/api/admin/status');
   showDashboard(status.loggedIn);
   if (!status.loggedIn) return;
-  await Promise.all([loadAdminExams(), loadResults()]);
+  await Promise.all([loadAdminExams(), loadResults(), window.loadPlatform()]);
 }
 // Quick entry: "abcbabc" → Q1=A, Q2=B, Q3=C, Q4=B …
 // a-d / A-D / ক খ গ ঘ = answers; "?" or "_" = leave that question blank;

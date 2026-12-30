@@ -10,6 +10,7 @@ const crypto = require('node:crypto');
 const path = require('node:path');
 const { parseDriveFileId, validAnswerList, cleanAnswers, scoreExam } = require('./logic');
 const { definitions, getBuiltinExam, studentQuestions, reviewAnswers, builtinExamId, examFields } = require('./builtin-exams');
+const physicsRoutes = require('./lib/routes');
 
 const { MONGODB_URI, ADMIN_PASSWORD, SESSION_SECRET, PUBLIC_URL } = process.env;
 const PORT = Number(process.env.PORT || 3000);
@@ -357,6 +358,9 @@ app.post('/api/attempts/submit', async (req, res, next) => {
     res.json(attemptView(completed, exam));
   } catch (e) { next(e); }
 });
+// Physics question bank, model tests, custom exams, accounts and reports (see lib/).
+const physics = physicsRoutes({ loginLimiter, startLimiter, requireAdmin });
+app.use('/api', physics);
 app.get('/api/health', (req, res) => res.json({ ok: true }));
 // Called by Vercel Cron (vercel.json). Vercel sends "Authorization: Bearer $CRON_SECRET" when CRON_SECRET is set.
 app.get('/api/cron/auto-grade', async (req, res, next) => {
@@ -390,6 +394,7 @@ async function gradeExpiredAttempts(limit = 100) {
   for (const item of expired) {
     try { await finalizeAttempt(item._id); graded++; } catch (err) { console.error('Auto-grade failed', item._id, err); }
   }
+  graded += await physics.finishExpired({}, limit);
   return graded;
 }
 

@@ -1,0 +1,39 @@
+{
+  "papers": [
+    {
+      "paper": 1,
+      "name": "পদার্থবিজ্ঞান ১ম পত্র",
+      "nameEn": "Physics 1st Paper",
+      "chapters": [
+        { "id": "1-01", "no": 1, "name": "ভৌত জগৎ ও পরিমাপ", "nameEn": "Physical World and Measurement" },
+        { "id": "1-02", "no": 2, "name": "ভেক্টর", "nameEn": "Vector" },
+        { "id": "1-03", "no": 3, "name": "গতিবিদ্যা", "nameEn": "Dynamics" },
+        { "id": "1-04", "no": 4, "name": "নিউটনিয়ান বলবিদ্যা", "nameEn": "Newtonian Mechanics" },
+        { "id": "1-05", "no": 5, "name": "কাজ, শক্তি ও ক্ষমতা", "nameEn": "Work, Energy and Power" },
+        { "id": "1-06", "no": 6, "name": "মহাকর্ষ ও অভিকর্ষ", "nameEn": "Gravitation and Gravity" },
+        { "id": "1-07", "no": 7, "name": "পদার্থের গাঠনিক ধর্ম", "nameEn": "Structural Properties of Matter" },
+        { "id": "1-08", "no": 8, "name": "পর্যাবৃত্ত গতি", "nameEn": "Periodic Motion" },
+        { "id": "1-09", "no": 9, "name": "তরঙ্গ", "nameEn": "Waves" },
+        { "id": "1-10", "no": 10, "name": "আদর্শ গ্যাস ও গ্যাসের গতিতত্ত্ব", "nameEn": "Ideal Gas and Kinetic Theory of Gases" }
+      ]
+    },
+    {
+      "paper": 2,
+      "name": "পদার্থবিজ্ঞান ২য় পত্র",
+      "nameEn": "Physics 2nd Paper",
+      "chapters": [
+        { "id": "2-01", "no": 1, "name": "তাপগতিবিদ্যা", "nameEn": "Thermodynamics" },
+        { "id": "2-02", "no": 2, "name": "স্থির তড়িৎ", "nameEn": "Static Electricity" },
+        { "id": "2-03", "no": 3, "name": "চল তড়িৎ", "nameEn": "Current Electricity" },
+        { "id": "2-04", "no": 4, "name": "তড়িৎ প্রবাহের চৌম্বক ক্রিয়া ও চুম্বকত্ব", "nameEn": "Magnetic Effects of Current and Magnetism" },
+        { "id": "2-05", "no": 5, "name": "তাড়িতচৌম্বকীয় আবেশ ও পরিবর্তী প্রবাহ", "nameEn": "Electromagnetic Induction and Alternating Current" },
+        { "id": "2-06", "no": 6, "name": "জ্যামিতিক আলোকবিজ্ঞান", "nameEn": "Geometrical Optics" },
+        { "id": "2-07", "no": 7, "name": "ভৌত আলোকবিজ্ঞান", "nameEn": "Physical Optics" },
+        { "id": "2-08", "no": 8, "name": "আধুনিক পদার্থবিজ্ঞানের সূচনা", "nameEn": "Introduction to Modern Physics" },
+        { "id": "2-09", "no": 9, "name": "পরমাণুর মডেল এবং নিউক্লিয়ার পদার্থবিজ্ঞান", "nameEn": "Atomic Model and Nuclear Physics" },
+        { "id": "2-10", "no": 10, "name": "সেমিকন্ডাক্টর ও ইলেকট্রনিক্স", "nameEn": "Semiconductor and Electronics" },
+        { "id": "2-11", "no": 11, "name": "জ্যোতির্বিজ্ঞান", "nameEn": "Astronomy" }
+      ]
+    }
+  ]
+}
