@@ -118,7 +118,8 @@ Some browsers, networks, extensions, or Google Workspace sharing policies can pr
 
 *Work, Energy & Power Exam - 1* (100 MCQs, 100 minutes, no negative marking) ships with the app: its questions, answers and explanations are in `exams/work-energy-power-exam-1.json`, so no Google Drive file is needed. The server publishes it to MongoDB automatically on startup, and the Teacher Dashboard lists it like any other exam (copy link, close/reopen).
 
-- Change the duration or negative marking with `durationMinutes` / `negativePercentage` in the JSON file, then restart/redeploy.
+- Change the exam time in **Teacher Dashboard → Created Exams → Exam time (minutes) → Save Time**. It applies to students who start afterwards; running attempts keep their original deadline. `durationMinutes` in the JSON file is only the initial value.
+- Change negative marking with `negativePercentage` in the JSON file, then restart/redeploy.
 - To add another exam, create a JSON file with the same structure and a new `key`, and list it in `builtin-exams.js`.
 - Text supports `x^{2}`, `W_{max}` and `vec{F}`.
 - The JSON files contain the answers and are never served to browsers. Keep the Git repository **private**, or students could read them there.

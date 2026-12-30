@@ -149,10 +149,11 @@ function comparePassword(actual, expected) {
   return crypto.timingSafeEqual(crypto.createHash('sha256').update(String(actual)).digest(), crypto.createHash('sha256').update(String(expected)).digest());
 }
 function safeId(value) { return mongoose.isValidObjectId(value); }
-// Creates the built-in exams, or updates them if their JSON changed. Keeps the teacher's Close/Reopen choice.
+// Creates the built-in exams, or updates them if their JSON changed. Keeps what the teacher controls: Close/Reopen and exam time.
 async function publishBuiltinExams() {
   for (const def of definitions) {
-    try { await Exam.updateOne({ _id: builtinExamId(def.key) }, { $set: examFields(def), $setOnInsert: { active: true } }, { upsert: true }); }
+    const { durationMinutes, ...content } = examFields(def);
+    try { await Exam.updateOne({ _id: builtinExamId(def.key) }, { $set: content, $setOnInsert: { active: true, durationMinutes } }, { upsert: true }); }
     // 11000: another server instance inserted it at the same moment.
     catch (err) { if (err.code !== 11000) console.error(`Could not publish built-in exam "${def.key}"`, err); }
   }
@@ -254,7 +255,7 @@ app.post('/api/admin/exams', requireAdmin, async (req, res, next) => {
 app.get('/api/admin/exams', requireAdmin, async (req, res, next) => {
   try {
     const exams = await Exam.find().sort({ createdAt: -1 }).lean();
-    res.json(exams.map(e => ({ ...publicExam(e), active: e.active,
+    res.json(exams.map(e => ({ ...publicExam(e), active: e.active, builtIn: !!e.builtinKey,
       createdAt: e.createdAt, shareUrl: `${baseUrlFor(req)}/exam.html?id=${e._id}` })));
   } catch (e) { next(e); }
 });
@@ -266,6 +267,17 @@ app.patch('/api/admin/exams/:id/toggle', requireAdmin, async (req, res, next) =>
     exam.active = !exam.active;
     await exam.save();
     res.json({ active: exam.active });
+  } catch (e) { next(e); }
+});
+// Applies to students who start afterwards; a running attempt keeps the deadline it started with.
+app.patch('/api/admin/exams/:id/duration', requireAdmin, async (req, res, next) => {
+  try {
+    if (!safeId(req.params.id)) return fail(res, 'Invalid exam ID.');
+    const durationMinutes = Number(req.body?.durationMinutes);
+    if (!Number.isInteger(durationMinutes) || durationMinutes < 1 || durationMinutes > 360) return fail(res, 'Duration must be 1–360 minutes.');
+    const exam = await Exam.findOneAndUpdate({ _id: req.params.id, builtinKey: { $exists: true } }, { $set: { durationMinutes } }, { new: true });
+    if (!exam) return fail(res, 'Built-in exam not found.', 404);
+    res.json({ durationMinutes: exam.durationMinutes });
   } catch (e) { next(e); }
 });
 app.get('/api/admin/results', requireAdmin, async (req, res, next) => {

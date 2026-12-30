@@ -86,6 +86,22 @@ function updateKeyProgress() {
   $('keyProgress').textContent = `${complete}/${answers.length} set`;
   $('keyProgress').className = 'chip ' + (complete === answers.length ? 'green' : '');
 }
+function durationForm(exam) {
+  const form = make('form', 'duration-form');
+  const label = make('label', '', 'Exam time (minutes)');
+  const input = make('input'); input.type = 'number'; input.min = 1; input.max = 360; input.step = 1; input.required = true; input.value = exam.durationMinutes;
+  const save = make('button', 'btn secondary small', 'Save Time'); save.type = 'submit';
+  label.append(input); form.append(label, save);
+  form.addEventListener('submit', async e => {
+    e.preventDefault(); save.disabled = true;
+    try {
+      const data = await api(`/api/admin/exams/${exam.id}/duration`, { ...jsonOpts({ durationMinutes: Number(input.value) }), method: 'PATCH' });
+      await loadAdminExams();
+      message(`${exam.title}: exam time এখন ${data.durationMinutes} minutes। যারা আগেই exam শুরু করেছে তাদের সময় বদলাবে না।`, 'success');
+    } catch (err) { message(err.message); save.disabled = false; }
+  });
+  return form;
+}
 async function loadAdminExams() {
   try {
     const exams = await api('/api/admin/exams');
@@ -102,7 +118,9 @@ async function loadAdminExams() {
       copy.addEventListener('click', async () => { try { await navigator.clipboard.writeText(exam.shareUrl); message('Student link copied: ' + exam.shareUrl, 'success'); } catch { message('Student link: ' + exam.shareUrl, 'success'); } });
       const toggle = make('button', 'btn small ' + (exam.active ? 'danger' : 'secondary'), exam.active ? 'Close Exam' : 'Reopen Exam');
       toggle.addEventListener('click', async () => { try { await api(`/api/admin/exams/${exam.id}/toggle`, { method: 'PATCH' }); await loadAdminExams(); } catch (e) { message(e.message); } });
-      actions.append(copy, toggle); div.append(actions); root.append(div);
+      actions.append(copy, toggle); div.append(actions);
+      if (exam.builtIn) div.append(durationForm(exam));
+      root.append(div);
     }
   } catch (e) { $('adminExams').textContent = e.message; }
 }
