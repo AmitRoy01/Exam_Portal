@@ -22,6 +22,7 @@ An MCQ examination web app for online tutoring. Teachers upload PDF/JPG/PNG/WEBP
 - Browser refresh restores the attempt on the same device/browser, as long as the attempt token remains in browser localStorage
 - Answers autosave; deadline enforced and grading performed **server-side**
 - After submission, see mark, correct count, **wrong MCQ numbers**, and skipped MCQ numbers
+- **Built-in exams** also show every question with the student's answer, the correct answer and an explanation
 
 **MongoDB:**
 - `results`: **studentName, examName, mark** plus automatic MongoDB `_id`
@@ -110,7 +111,16 @@ Some browsers, networks, extensions, or Google Workspace sharing policies can pr
 2. Click **Start Exam**. Countdown starts immediately.
 3. Read the original PDF/image in the embedded Google Drive viewer; select A/B/C/D in the answer sheet.
 4. Click **Submit Exam**, or let the timer reach zero for automatic grading.
-5. See the mark plus the **wrong and skipped question numbers**. Correct options are not disclosed.
+5. See the mark plus the **wrong and skipped question numbers**. For Google Drive exams, correct options are not disclosed. Built-in exams show all correct answers and explanations here (available on the same device/browser until about 24 hours after the deadline).
+
+### Built-in exams
+
+*Work, Energy & Power Exam - 1* (100 MCQs, 100 minutes, no negative marking) ships with the app: its questions, answers and explanations are in `exams/work-energy-power-exam-1.json`, so no Google Drive file is needed. The server publishes it to MongoDB automatically on startup, and the Teacher Dashboard lists it like any other exam (copy link, close/reopen).
+
+- Change the duration or negative marking with `durationMinutes` / `negativePercentage` in the JSON file, then restart/redeploy.
+- To add another exam, create a JSON file with the same structure and a new `key`, and list it in `builtin-exams.js`.
+- Text supports `x^{2}`, `W_{max}` and `vec{F}`.
+- The JSON files contain the answers and are never served to browsers. Keep the Git repository **private**, or students could read them there.
 
 ## 7. Marking
 

@@ -8,6 +8,8 @@ const rateLimit = require('express-rate-limit');
 const helmet = require('helmet');
 const crypto = require('node:crypto');
 const path = require('node:path');
+const { parseDriveFileId, validAnswerList, cleanAnswers, scoreExam } = require('./logic');
+const { definitions, getBuiltinExam, studentQuestions, reviewAnswers, builtinExamId, examFields } = require('./builtin-exams');
 
 const { MONGODB_URI, ADMIN_PASSWORD, SESSION_SECRET, PUBLIC_URL } = process.env;
 const PORT = Number(process.env.PORT || 3000);
@@ -35,6 +37,7 @@ function connectDb() {
     connectionPromise = mongoose.connect(MONGODB_URI, { serverSelectionTimeoutMS: serverless ? 8000 : 15000, maxPoolSize: serverless ? 5 : 100 })
       .then(async m => {
         await m.connection.collection('rate_limits').createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+        await publishBuiltinExams();
         return m;
       })
       .catch(err => { connectionPromise = null; throw err; });
@@ -70,7 +73,8 @@ class MongoRateLimitStore {
 
 const examSchema = new mongoose.Schema({
   title: { type: String, required: true, maxlength: 150 },
-  driveFileId: { type: String, required: true },
+  driveFileId: { type: String, required() { return !this.builtinKey; } },
+  builtinKey: { type: String }, // Set for exams defined in builtin-exams.js; they have no Drive file.
   questionCount: { type: Number, required: true, min: 1, max: 200 },
   durationMinutes: { type: Number, required: true, min: 1, max: 360 },
   negativePercentage: { type: Number, required: true, min: 0, max: 100 },
@@ -145,12 +149,19 @@ function comparePassword(actual, expected) {
   return crypto.timingSafeEqual(crypto.createHash('sha256').update(String(actual)).digest(), crypto.createHash('sha256').update(String(expected)).digest());
 }
 function safeId(value) { return mongoose.isValidObjectId(value); }
+// Creates the built-in exams, or updates them if their JSON changed. Keeps the teacher's Close/Reopen choice.
+async function publishBuiltinExams() {
+  for (const def of definitions) {
+    try { await Exam.updateOne({ _id: builtinExamId(def.key) }, { $set: examFields(def), $setOnInsert: { active: true } }, { upsert: true }); }
+    // 11000: another server instance inserted it at the same moment.
+    catch (err) { if (err.code !== 11000) console.error(`Could not publish built-in exam "${def.key}"`, err); }
+  }
+}
 function publicExam(e, withViewer = false) {
   const data = { id: String(e._id), title: e.title, questionCount: e.questionCount, durationMinutes: e.durationMinutes, negativePercentage: e.negativePercentage };
-  if (withViewer) data.previewUrl = `https://drive.google.com/file/d/${encodeURIComponent(e.driveFileId)}/preview`;
+  if (withViewer && e.driveFileId) data.previewUrl = `https://drive.google.com/file/d/${encodeURIComponent(e.driveFileId)}/preview`;
   return data;
 }
-const { parseDriveFileId, validAnswerList, cleanAnswers, scoreExam } = require('./logic');
 function hashToken(token) { return crypto.createHash('sha256').update(token).digest('hex'); }
 async function finalizeAttempt(attemptId, submittedAnswers) {
   let attempt = await Attempt.findById(attemptId);
@@ -189,13 +200,16 @@ async function finalizeAttempt(attemptId, submittedAnswers) {
   return Attempt.findByIdAndUpdate(attempt._id, { $set: { status: 'completed', ...summary } }, { new: true });
 }
 function attemptView(a, exam) {
+  const builtin = exam.builtinKey ? getBuiltinExam(exam.builtinKey) : null;
   return {
-    exam: publicExam(exam, true), studentName: a.studentName,
+    exam: { ...publicExam(exam, true), ...(builtin && { note: builtin.note, questions: studentQuestions(builtin) }) }, studentName: a.studentName,
     deadlineAt: a.deadlineAt.toISOString(), serverTime: new Date().toISOString(),
     answers: cleanAnswers(a.answers, exam.questionCount), status: a.status,
     ...(a.status === 'completed' ? {
       result: { mark: a.mark, possibleMarks: exam.questionCount, correctCount: a.correctCount,
-        wrongNumbers: a.wrongNumbers, skippedNumbers: a.skippedNumbers, negativePercentage: exam.negativePercentage }
+        wrongNumbers: a.wrongNumbers, skippedNumbers: a.skippedNumbers, negativePercentage: exam.negativePercentage },
+      // Correct answers and explanations leave the server only after submission.
+      ...(builtin && { review: reviewAnswers(builtin) })
     } : {})
   };
 }
