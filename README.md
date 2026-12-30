@@ -22,7 +22,8 @@ An MCQ examination web app for online tutoring. Teachers upload PDF/JPG/PNG/WEBP
 - Browser refresh restores the attempt on the same device/browser, as long as the attempt token remains in browser localStorage
 - Answers autosave; deadline enforced and grading performed **server-side**
 - After submission, see mark, correct count, **wrong MCQ numbers**, and skipped MCQ numbers
-- **Built-in exams** also show every question with the student's answer, the correct answer and an explanation
+- **Built-in exams** show all questions on one scrolling page, with the timer and Submit button fixed at the bottom
+- After submission, built-in exams also show every question with the student's answer, the correct answer and an explanation
 
 **MongoDB:**
 - `results`: **studentName, examName, mark** plus automatic MongoDB `_id`

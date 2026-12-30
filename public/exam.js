@@ -25,12 +25,13 @@ function richText(node, text) {
   }
   return node;
 }
+function stimulusBlock({ from, to, text }) {
+  const block = tag('div', 'stimulus'); block.append(tag('strong', '', `উদ্দীপক (${from}–${to}): `));
+  return richText(block, text);
+}
 function questionContent(index) {
   const q = exam.questions[index]; const box = tag('div', 'question-content');
-  if (q.stimulus) {
-    const stimulus = tag('div', 'stimulus'); stimulus.append(tag('strong', '', `উদ্দীপক (${q.stimulus.from}–${q.stimulus.to}): `));
-    box.append(richText(stimulus, q.stimulus.text));
-  }
+  if (q.stimulus) box.append(stimulusBlock(q.stimulus));
   box.append(richText(tag('div', 'question-text'), q.text));
   return box;
 }
@@ -63,6 +64,7 @@ function hydrate(state) {
   exam = state.exam; answers = state.answers.slice(); updateClock(state.serverTime, state.deadlineAt);
   if (state.status === 'completed') showResult(state);
   else if (state.status === 'grading') { app.replaceChildren(tag('div', 'alert', 'Submission processing. Reload the page shortly.')); }
+  else if (exam.questions) showScrollWorkspace(state.studentName);
   else showWorkspace(state.studentName);
 }
 function showWorkspace(studentName) {
@@ -74,21 +76,19 @@ function showWorkspace(studentName) {
   header.append(heading, timerGroup);
   const main = tag('div', 'exam-main');
   const pdf = tag('section', 'pdf-pane');
-  if (!exam.questions) {
-    const pdfTop = tag('div', 'panel-top'); pdfTop.append(tag('strong', '', '📄 Question Paper'));
-    const open = tag('a', 'small bold', 'Open paper in new tab'); open.href = exam.previewUrl; open.target = '_blank'; open.rel = 'noopener noreferrer';
-    pdfTop.append(open);
-    const frame = tag('iframe'); frame.title = 'Question paper from Google Drive'; frame.src = exam.previewUrl; frame.referrerPolicy = 'strict-origin-when-cross-origin'; frame.setAttribute('allowfullscreen', '');
-    pdf.append(pdfTop, frame, tag('div', 'pane-note', 'প্রশ্নপত্রে Q1, Q2, Q3 দেখে ডান পাশের Answer Sheet-এ উত্তর দাও।'));
-  }
+  const pdfTop = tag('div', 'panel-top'); pdfTop.append(tag('strong', '', '📄 Question Paper'));
+  const open = tag('a', 'small bold', 'Open paper in new tab'); open.href = exam.previewUrl; open.target = '_blank'; open.rel = 'noopener noreferrer';
+  pdfTop.append(open);
+  const frame = tag('iframe'); frame.title = 'Question paper from Google Drive'; frame.src = exam.previewUrl; frame.referrerPolicy = 'strict-origin-when-cross-origin'; frame.setAttribute('allowfullscreen', '');
+  pdf.append(pdfTop, frame, tag('div', 'pane-note', 'প্রশ্নপত্রে Q1, Q2, Q3 দেখে ডান পাশের Answer Sheet-এ উত্তর দাও।'));
   const pane = tag('section', 'answer-pane');
-  const paneTop = tag('div', 'panel-top'); paneTop.append(tag('strong', '', exam.questions ? 'Progress' : 'Answer Sheet'));
+  const paneTop = tag('div', 'panel-top'); paneTop.append(tag('strong', '', 'Answer Sheet'));
   const answeredLabel = tag('span', 'chip green', '0 answered'); answeredLabel.id = 'answeredLabel'; paneTop.append(answeredLabel);
   const body = tag('div', 'answer-inner');
   const topRow = tag('div', 'section-title'); topRow.style.marginTop = '0';
   const currentTitle = tag('h3', '', 'Question 1'); currentTitle.id = 'currentTitle'; topRow.append(currentTitle);
   const clear = tag('button', 'btn ghost small', 'Clear answer'); clear.type = 'button'; clear.addEventListener('click', () => chooseAnswer('')); topRow.append(clear);
-  const options = tag('div', exam.questions ? 'option-list' : 'option-grid'); options.id = 'options';
+  const options = tag('div', 'option-grid'); options.id = 'options';
   const stepBtns = tag('div', 'exam-actions'); stepBtns.style.marginTop = '17px';
   const prev = tag('button', 'btn secondary small', '← Previous'); prev.id = 'prevQuestion'; prev.onclick = () => { if (current > 0) { current--; renderQuestion(); } };
   const next = tag('button', 'btn secondary small', 'Next →'); next.id = 'nextQuestion'; next.onclick = () => { if (current < exam.questionCount - 1) { current++; renderQuestion(); } };
@@ -102,40 +102,22 @@ function showWorkspace(studentName) {
   const error = tag('div', 'alert error hidden'); error.id = 'examError';
   const submit = tag('button', 'btn full', 'Submit Exam'); submit.id = 'submitExam'; submit.style.marginTop = '15px';
   submit.addEventListener('click', () => { if (confirm('Are you sure you want to submit the exam?')) submitExam(); });
-  if (exam.questions) {
-    // Question, options and Previous/Next on the left; navigation and Submit on the right.
-    const sectionBar = tag('div', 'panel-top'); const sectionName = tag('strong'); sectionName.id = 'sectionName'; sectionBar.append(sectionName);
-    const questionBox = tag('div'); questionBox.id = 'questionBox';
-    const inner = tag('div', 'answer-inner'); inner.append(topRow, questionBox, options, stepBtns);
-    pdf.id = 'questionPane'; pdf.append(sectionBar, inner);
-    if (exam.note) pdf.append(richText(tag('div', 'pane-note'), exam.note));
-    main.classList.add('builtin');
-  } else body.append(topRow, options, stepBtns, line);
-  body.append(progressTitle, track, navigation, note, error, submit);
+  body.append(topRow, options, stepBtns, line, progressTitle, track, navigation, note, error, submit);
   pane.append(paneTop, body); main.append(pdf, pane); app.append(header, main);
   for (let i = 0; i < exam.questionCount; i++) {
     const q = tag('button', 'qnav', String(i + 1)); q.type = 'button'; q.dataset.question = i;
-    q.addEventListener('click', () => {
-      current = i; renderQuestion();
-      // On narrow screens the question is above the navigation, so bring it back into view.
-      const questionPane = $('questionPane');
-      if (questionPane && questionPane.getBoundingClientRect().top < 0) questionPane.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }); navigation.append(q);
+    q.addEventListener('click', () => { current = i; renderQuestion(); }); navigation.append(q);
   }
   current = 0; renderQuestion(); updateTimer(); ticker = setInterval(updateTimer, 250);
 }
 function renderQuestion() {
   $('currentTitle').textContent = `Question ${current + 1} / ${exam.questionCount}`;
   const opts = $('options'); opts.replaceChildren();
-  const question = exam.questions?.[current];
-  if (question) { $('sectionName').textContent = question.section || 'Question'; $('questionBox').replaceChildren(questionContent(current)); }
-  for (const option of LETTERS) {
+  for (const option of ['A', 'B', 'C', 'D']) {
     const label = tag('label', 'option');
     const input = tag('input'); input.type = 'radio'; input.name = 'answer'; input.value = option; input.checked = answers[current] === option;
     input.addEventListener('change', () => chooseAnswer(option));
-    if (question) label.append(input, tag('span', 'option-letter', BANGLA_LETTERS[option]), richText(tag('span'), question.options[LETTERS.indexOf(option)]));
-    else label.append(input, document.createTextNode(option));
-    opts.append(label);
+    label.append(input, document.createTextNode(option)); opts.append(label);
   }
   $('prevQuestion').disabled = current === 0; $('nextQuestion').disabled = current === exam.questionCount - 1;
   const complete = answers.filter(Boolean).length;
@@ -146,14 +128,64 @@ function renderQuestion() {
     const i = Number(b.dataset.question);
     b.className = `qnav${answers[i] ? ' answered' : ''}${i === current ? ' current' : ''}`;
   }
-  // The navigation of built-in exams scrolls; keep the current number visible.
-  const nav = $('questionNav'); const button = nav.children[current]; const top = button.offsetTop - nav.offsetTop;
-  if (top < nav.scrollTop || top + button.offsetHeight > nav.scrollTop + nav.clientHeight) nav.scrollTop = top - nav.clientHeight / 2;
 }
-function chooseAnswer(answer) {
-  if (busy || Date.now() + clockSkew >= deadline) return;
-  const index = current;
-  answers[index] = answer; renderQuestion(); setError('examError', '');
+// Built-in exams: all questions on one scrolling page, with timer, progress and Submit in a footer that stays in view.
+function showScrollWorkspace(studentName) {
+  clearInterval(ticker); app.replaceChildren();
+  const header = tag('div', 'exam-header'); const heading = tag('div');
+  heading.append(tag('h1', '', exam.title), tag('div', 'sub', `Student: ${studentName} • ${exam.questionCount} MCQs • ${exam.questionCount} Marks`));
+  if (exam.note) heading.append(richText(tag('div', 'sub'), exam.note));
+  header.append(heading);
+  const paper = tag('div', 'question-paper');
+  exam.questions.forEach((question, i) => {
+    if (question.section && question.section !== exam.questions[i - 1]?.section) paper.append(tag('h2', 'paper-section', question.section));
+    // A shared passage appears once, above its first question.
+    if (question.stimulus?.from === i + 1) paper.append(stimulusBlock(question.stimulus));
+    paper.append(questionCard(question, i));
+  });
+  const footer = tag('div', 'exam-footer'); const inner = tag('div', 'exam-footer-inner');
+  const error = tag('div', 'alert error hidden'); error.id = 'examError'; error.setAttribute('role', 'alert');
+  const timerNode = tag('div', 'timer', '00:00'); timerNode.id = 'countdown'; timerNode.title = 'Time left';
+  const answeredLabel = tag('span', 'chip green'); answeredLabel.id = 'answeredLabel';
+  const submit = tag('button', 'btn', 'Submit Exam'); submit.id = 'submitExam'; submit.type = 'button';
+  submit.addEventListener('click', () => {
+    const blank = answers.filter(x => !x).length;
+    if (confirm(`${blank ? `${blank}টি প্রশ্নের উত্তর দাওনি। ` : ''}Are you sure you want to submit the exam?`)) submitExam();
+  });
+  inner.append(error, timerNode, answeredLabel, submit); footer.append(inner);
+  app.append(header, paper, footer);
+  answers.forEach((_, i) => syncQuestionCard(i)); updateTimer(); ticker = setInterval(updateTimer, 250);
+}
+function questionCard(question, index) {
+  const card = tag('fieldset', 'card question-card'); card.id = `question-${index}`;
+  const legend = tag('legend', 'sr-only', `Question ${index + 1}`);
+  const top = tag('div', 'question-top');
+  const text = tag('div', 'question-text'); text.append(tag('span', 'question-number', `${index + 1}.`));
+  text.append(richText(tag('span'), question.text));
+  const clear = tag('button', 'btn ghost small clear-answer', 'Clear'); clear.type = 'button';
+  clear.setAttribute('aria-label', `Clear answer of question ${index + 1}`);
+  clear.addEventListener('click', () => chooseAnswer('', index));
+  top.append(text, clear);
+  const options = tag('div', 'option-list');
+  LETTERS.forEach((letter, k) => {
+    const label = tag('label', 'option');
+    const input = tag('input'); input.type = 'radio'; input.name = `answer-${index}`; input.value = letter;
+    input.addEventListener('change', () => chooseAnswer(letter, index));
+    label.append(input, tag('span', 'option-letter', BANGLA_LETTERS[letter]), richText(tag('span'), question.options[k])); options.append(label);
+  });
+  card.append(legend, top, options);
+  return card;
+}
+function syncQuestionCard(index) {
+  const card = $(`question-${index}`); if (!card) return;
+  for (const input of card.querySelectorAll('input')) input.checked = input.value === answers[index];
+  card.querySelector('.clear-answer').classList.toggle('invisible', !answers[index]);
+  $('answeredLabel').textContent = `${answers.filter(Boolean).length} / ${exam.questionCount} answered`;
+}
+function chooseAnswer(answer, index = current) {
+  const refresh = () => exam.questions ? syncQuestionCard(index) : renderQuestion();
+  if (busy || Date.now() + clockSkew >= deadline) return refresh();
+  answers[index] = answer; refresh(); setError('examError', '');
   const request = api('/api/attempts/answer', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token, questionIndex: index, answer }) });
   pendingSaves.add(request);
   request.catch(err => setError('examError', `Answer save problem: ${err.message}. Submit sends your latest answers if time remains.`)).finally(() => pendingSaves.delete(request));
